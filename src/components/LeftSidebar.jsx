@@ -49,6 +49,7 @@ import {
 } from '../constants/notebookDefaults';
 
 export default function LeftSidebar({
+  embedded = false,
   editor,
   mode,
   onModeChange,
@@ -223,11 +224,14 @@ export default function LeftSidebar({
 
   return (
     <aside
-      className={`pp-left-sidebar ${isMobileToolsOpen ? 'is-mobile-open' : ''}`}
+      className={`${embedded ? 'pp-embedded-tools' : 'pp-left-sidebar'} ${
+        isMobileToolsOpen ? 'is-mobile-open' : ''
+      }`}
       aria-label="Stationery Toolbar"
     >
-      {/* Mobile Compact Header Row (hidden on >=768px) */}
-      <div className="pp-mobile-toolbar-bar">
+      {/* Mobile Compact Header Row (hidden on >=768px or when embedded in SidePanel) */}
+      {!embedded && (
+        <div className="pp-mobile-toolbar-bar">
         <button
           type="button"
           className={`pp-mobile-tools-toggle ${isMobileToolsOpen ? 'is-active' : ''}`}
@@ -271,7 +275,8 @@ export default function LeftSidebar({
             </button>
           </div>
         )}
-      </div>
+        </div>
+      )}
 
       {/* Mode Switcher */}
       <div className="pp-mode-switch" role="tablist" aria-label="Workspace mode">

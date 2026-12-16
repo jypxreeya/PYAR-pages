@@ -30,13 +30,22 @@ import {
 import { extractIndexMetadataFromHtml } from './utils/searchUtils';
 import { remapTocForPageOrderChange } from './utils/tocUtils';
 
-import TopBar from './components/TopBar';
-import LeftSidebar from './components/LeftSidebar';
+import {
+  BookHeart,
+  PanelRightClose,
+  PanelRightOpen,
+  Lock,
+  CheckCircle2,
+  Loader2,
+  AlertTriangle,
+  WifiOff,
+  Save,
+} from 'lucide-react';
 import NotebookStage from './components/NotebookStage';
 import PageStylePopover from './components/PageStylePopover';
-import PageNavigatorDrawer from './components/PageNavigatorDrawer';
 import SettingsModal from './components/SettingsModal';
 import OwnerPinModal from './components/OwnerPinModal';
+import SidePanel from './components/SidePanel';
 
 export default function App() {
   const cloudConfigured = isSupabaseConfigured();
@@ -78,9 +87,10 @@ export default function App() {
     hasSelection: false,
   });
 
-  // UI overlays
+  // UI overlays & collapsible Right Side Panel
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(false);
+  const [sidePanelTab, setSidePanelTab] = useState('tools');
   const [isPageStyleOpen, setIsPageStyleOpen] = useState(false);
-  const [isNavigatorOpen, setIsNavigatorOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [searchMatchTerm, setSearchMatchTerm] = useState('');
   const [flipTransition, setFlipTransition] = useState(null);
@@ -597,8 +607,12 @@ export default function App() {
       }
       if (key === 'f') {
         e.preventDefault();
-        searchInputRef.current?.focus();
-        searchInputRef.current?.select();
+        setSidePanelTab('search');
+        setIsSidePanelOpen(true);
+        setTimeout(() => {
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        }, 60);
         return;
       }
 
@@ -1039,28 +1053,135 @@ export default function App() {
         </div>
       )}
 
-      <TopBar
-        notebookTitle={notebook.title}
-        onTitleChange={handleTitleChange}
-        pages={pages}
-        tocItems={toc.items}
-        currentPageNumber={currentPageIndex + 1}
-        totalPages={pages.length}
-        saveStatus={saveStatus}
-        saveError={saveError}
-        isOwnerMode={isOwnerMode}
-        isCloudConfigured={cloudConfigured}
-        onOpenUnlockModal={() => setIsPinModalOpen(true)}
-        onLockOwnerMode={handleLockOwnerMode}
-        onManualSave={() => commitSave(false)}
-        onNavigateToPage={navigateToPage}
-        onOpenNavigator={() => setIsNavigatorOpen(true)}
-        onOpenSettings={() => setIsSettingsOpen(true)}
-        searchInputRef={searchInputRef}
-      />
+      {/* Minimal Notebook-First Header */}
+      <header className="pp-minimal-header">
+        <div className="pp-minimal-left">
+          <div className="pp-brand-icon pp-brand-icon-sm">
+            <BookHeart size={15} />
+          </div>
+          <span className="pp-brand-name pp-brand-name-sm">PinkPages</span>
+          <span className="pp-topbar-divider" />
+          <span className="pp-minimal-title" title={notebook.title}>
+            {notebook.title}
+          </span>
+        </div>
+
+        <div className="pp-minimal-right">
+          {!isOwnerMode && cloudConfigured ? (
+            <button
+              type="button"
+              className="pp-owner-btn is-locked"
+              onClick={() => setIsPinModalOpen(true)}
+              title="Unlock Owner Mode to edit"
+            >
+              <Lock size={12} />
+              <span>Unlock</span>
+            </button>
+          ) : (
+            <>
+              <span
+                className={`pp-save-badge ${
+                  saveStatus === 'saving'
+                    ? 'is-saving'
+                    : saveStatus === 'unsaved' || saveStatus === 'offline'
+                    ? 'is-unsaved'
+                    : saveStatus === 'error'
+                    ? 'is-error'
+                    : 'is-saved'
+                }`}
+                title={saveError || 'Sync status'}
+              >
+                {saveStatus === 'saving' ? (
+                  <Loader2 size={12} className="pp-spin" />
+                ) : saveStatus === 'offline' ? (
+                  <WifiOff size={12} />
+                ) : saveStatus === 'error' ? (
+                  <AlertTriangle size={12} />
+                ) : saveStatus === 'unsaved' ? (
+                  <span className="pp-unsaved-dot" />
+                ) : (
+                  <CheckCircle2 size={12} />
+                )}
+                <span className="pp-min-status-text">
+                  {saveStatus === 'saving'
+                    ? 'Saving'
+                    : saveStatus === 'offline'
+                    ? 'Offline'
+                    : saveStatus === 'unsaved'
+                    ? 'Unsaved'
+                    : saveStatus === 'error'
+                    ? 'Error'
+                    : 'Saved'}
+                </span>
+              </span>
+
+              {(saveStatus === 'unsaved' || saveStatus === 'error') && (
+                <button
+                  type="button"
+                  className="pp-save-btn pp-save-btn-sm"
+                  onClick={() => commitSave(false)}
+                  title="Save now (Ctrl+S)"
+                >
+                  <Save size={13} />
+                  <span>Save</span>
+                </button>
+              )}
+            </>
+          )}
+
+          <button
+            type="button"
+            className={`pp-panel-toggle-btn ${isSidePanelOpen ? 'is-open' : ''}`}
+            onClick={() => setIsSidePanelOpen((v) => !v)}
+            aria-expanded={isSidePanelOpen}
+            title={isSidePanelOpen ? 'Hide Tools Panel' : 'Open Tools, Pages, Search & Settings'}
+          >
+            {isSidePanelOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+            <span>{isSidePanelOpen ? 'Hide Tools' : 'Tools'}</span>
+          </button>
+        </div>
+      </header>
 
       <div className="pp-workspace">
-        <LeftSidebar
+        <NotebookStage
+          page={currentPage}
+          pageNumber={currentPageIndex + 1}
+          totalPages={pages.length}
+          notebookSettings={notebook.settings}
+          tocItems={toc.items}
+          mode={mode}
+          readOnly={!isOwnerMode}
+          searchMatchTerm={searchMatchTerm}
+          onEditorReady={setEditor}
+          onPageContentChange={handlePageContentChange}
+          onPageDrawingChange={handlePageDrawingChange}
+          drawingLayerRef={drawingLayerRef}
+          drawTool={drawTool}
+          drawStrokeColor={drawStrokeColor}
+          drawFillColor={drawFillColor}
+          drawBrushSize={drawBrushSize}
+          drawOpacity={drawOpacity}
+          onDrawHistoryStateChange={setDrawHistoryState}
+          onTocChange={handleTocChange}
+          onNavigateToPage={navigateToPage}
+          onPrevPage={() => navigateToPage(currentPageIndex)}
+          onNextPage={() => navigateToPage(currentPageIndex + 2)}
+          onAddPageAfter={() => handleAddPage(currentPageIndex)}
+          onDuplicateCurrentPage={() => handleDuplicatePage(currentPageIndex)}
+          onDeleteCurrentPage={() => handleDeletePage(currentPageIndex)}
+          onOpenPageStyle={() => setIsPageStyleOpen((v) => !v)}
+          flipTransition={flipTransition}
+          onFlipComplete={() => setFlipTransition(null)}
+          sheetRef={sheetRef}
+        />
+
+        <SidePanel
+          isOpen={isSidePanelOpen}
+          activeTab={sidePanelTab}
+          onTabChange={setSidePanelTab}
+          onClose={() => setIsSidePanelOpen(false)}
+          notebookTitle={notebook.title}
+          onTitleChange={handleTitleChange}
           editor={editor}
           mode={mode}
           onModeChange={(nextMode) => {
@@ -1100,38 +1221,27 @@ export default function App() {
           onDrawClearAll={() => drawingLayerRef.current?.clearAll()}
           onTogglePageStyle={() => setIsPageStyleOpen((v) => !v)}
           isPageStyleOpen={isPageStyleOpen}
-        />
-
-        <NotebookStage
-          page={currentPage}
-          pageNumber={currentPageIndex + 1}
-          totalPages={pages.length}
-          notebookSettings={notebook.settings}
+          pages={pages}
+          currentPageIndex={currentPageIndex}
+          onNavigateToPage={(pageNum, term) => {
+            navigateToPage(pageNum, term);
+            if (typeof window !== 'undefined' && window.innerWidth <= 767) {
+              setIsSidePanelOpen(false);
+            }
+          }}
+          onAddPage={handleAddPage}
+          onDuplicatePage={handleDuplicatePage}
+          onDeletePage={handleDeletePage}
+          onReorderPages={handleReorderPages}
           tocItems={toc.items}
-          mode={mode}
-          readOnly={!isOwnerMode}
-          searchMatchTerm={searchMatchTerm}
-          onEditorReady={setEditor}
-          onPageContentChange={handlePageContentChange}
-          onPageDrawingChange={handlePageDrawingChange}
-          drawingLayerRef={drawingLayerRef}
-          drawTool={drawTool}
-          drawStrokeColor={drawStrokeColor}
-          drawFillColor={drawFillColor}
-          drawBrushSize={drawBrushSize}
-          drawOpacity={drawOpacity}
-          onDrawHistoryStateChange={setDrawHistoryState}
-          onTocChange={handleTocChange}
-          onNavigateToPage={navigateToPage}
-          onPrevPage={() => navigateToPage(currentPageIndex)}
-          onNextPage={() => navigateToPage(currentPageIndex + 2)}
-          onAddPageAfter={() => handleAddPage(currentPageIndex)}
-          onDuplicateCurrentPage={() => handleDuplicatePage(currentPageIndex)}
-          onDeleteCurrentPage={() => handleDeletePage(currentPageIndex)}
-          onOpenPageStyle={() => setIsPageStyleOpen((v) => !v)}
-          flipTransition={flipTransition}
-          onFlipComplete={() => setFlipTransition(null)}
-          sheetRef={sheetRef}
+          searchInputRef={searchInputRef}
+          saveStatus={saveStatus}
+          saveError={saveError}
+          isOwnerMode={isOwnerMode}
+          isCloudConfigured={cloudConfigured}
+          onLockOwnerMode={handleLockOwnerMode}
+          onManualSave={() => commitSave(false)}
+          onOpenSettings={() => setIsSettingsOpen(true)}
         />
 
         {isPageStyleOpen && isOwnerMode && (
@@ -1143,19 +1253,6 @@ export default function App() {
           />
         )}
       </div>
-
-      <PageNavigatorDrawer
-        isOpen={isNavigatorOpen}
-        pages={pages}
-        currentPageIndex={currentPageIndex}
-        readOnly={!isOwnerMode}
-        onClose={() => setIsNavigatorOpen(false)}
-        onSelectPage={(pageNum) => navigateToPage(pageNum)}
-        onAddPage={handleAddPage}
-        onDuplicatePage={handleDuplicatePage}
-        onDeletePage={handleDeletePage}
-        onReorderPages={handleReorderPages}
-      />
 
       <SettingsModal
         isOpen={isSettingsOpen}
