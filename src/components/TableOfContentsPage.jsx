@@ -13,6 +13,7 @@ import { createTocItemId, formatPageRange } from '../utils/tocUtils';
 export default function TableOfContentsPage({
   items,
   totalPages,
+  readOnly = false,
   onChangeItems,
   onNavigateToPage,
 }) {
@@ -126,7 +127,8 @@ export default function TableOfContentsPage({
 
       </div>
 
-      <form className="pp-toc-add-form" onSubmit={handleAddTopic}>
+      {!readOnly && (
+        <form className="pp-toc-add-form" onSubmit={handleAddTopic}>
         <input
           type="text"
           className="pp-toc-input pp-toc-input-title"
@@ -158,11 +160,12 @@ export default function TableOfContentsPage({
             />
           </label>
         </div>
-        <button type="submit" className="pp-toc-add-btn">
-          <Plus size={15} />
-          <span>Add Topic</span>
-        </button>
-      </form>
+          <button type="submit" className="pp-toc-add-btn">
+            <Plus size={15} />
+            <span>Add Topic</span>
+          </button>
+        </form>
+      )}
 
       <div className="pp-toc-list">
         {(!items || items.length === 0) && (
@@ -231,32 +234,34 @@ export default function TableOfContentsPage({
                       </span>
                       <ArrowUpRight size={14} className="pp-toc-go" />
                     </button>
-                    <div className="pp-toc-actions">
-                      <button
-                        type="button"
-                        className="pp-toc-mini-btn"
-                        onClick={() => addSubtopic(item)}
-                        title="Add subtopic"
-                      >
-                        <CornerDownRight size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="pp-toc-mini-btn"
-                        onClick={() => startEdit(item)}
-                        title="Edit topic"
-                      >
-                        <Edit3 size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="pp-toc-mini-btn is-danger"
-                        onClick={() => deleteEntry(item.id)}
-                        title="Delete topic"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
+                    {!readOnly && (
+                      <div className="pp-toc-actions">
+                        <button
+                          type="button"
+                          className="pp-toc-mini-btn"
+                          onClick={() => addSubtopic(item)}
+                          title="Add subtopic"
+                        >
+                          <CornerDownRight size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="pp-toc-mini-btn"
+                          onClick={() => startEdit(item)}
+                          title="Edit topic"
+                        >
+                          <Edit3 size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="pp-toc-mini-btn is-danger"
+                          onClick={() => deleteEntry(item.id)}
+                          title="Delete topic"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -324,24 +329,26 @@ export default function TableOfContentsPage({
                               </span>
                               <ArrowUpRight size={13} className="pp-toc-go" />
                             </button>
-                            <div className="pp-toc-actions">
-                              <button
-                                type="button"
-                                className="pp-toc-mini-btn"
-                                onClick={() => startEdit(child)}
-                                title="Edit subtopic"
-                              >
-                                <Edit3 size={13} />
-                              </button>
-                              <button
-                                type="button"
-                                className="pp-toc-mini-btn is-danger"
-                                onClick={() => deleteEntry(child.id, item.id)}
-                                title="Delete subtopic"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            </div>
+                            {!readOnly && (
+                              <div className="pp-toc-actions">
+                                <button
+                                  type="button"
+                                  className="pp-toc-mini-btn"
+                                  onClick={() => startEdit(child)}
+                                  title="Edit subtopic"
+                                >
+                                  <Edit3 size={13} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="pp-toc-mini-btn is-danger"
+                                  onClick={() => deleteEntry(child.id, item.id)}
+                                  title="Delete subtopic"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            )}
                           </>
                         )}
                       </div>

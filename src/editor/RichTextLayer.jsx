@@ -39,6 +39,7 @@ export default function RichTextLayer({
   defaultFontFamily,
   defaultFontSize,
   isDrawMode,
+  readOnly = false,
   searchMatchTerm,
   onEditorReady,
   onContentChange,
@@ -49,6 +50,7 @@ export default function RichTextLayer({
   const isSettingContentRef = useRef(false);
 
   const editor = useEditor({
+    editable: !readOnly,
     extensions: [
       StarterKit.configure({
         codeBlock: false,
@@ -153,17 +155,22 @@ export default function RichTextLayer({
     };
   }, [editor, onEditorReady]);
 
-  // Sync content when switching pages
+  // Keep TipTap editable state synced with Owner/Read-Only mode
+  useEffect(() => {
+    if (!editor) return;
+    editor.setEditable(!readOnly);
+  }, [editor, readOnly]);
+
+  // Sync content when switching pages or receiving remote cloud updates
   useEffect(() => {
     if (!editor) return;
     const targetHtml = initialHtml || '<p></p>';
-    if (editor.getHTML() !== targetHtml) {
+    if (editor.getHTML() !== targetHtml && (!editor.isFocused || readOnly)) {
       isSettingContentRef.current = true;
       editor.commands.setContent(targetHtml, { emitUpdate: false });
       isSettingContentRef.current = false;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageId, editor]);
+  }, [pageId, initialHtml, editor, readOnly]);
 
   // Scroll to matching text when navigated from Search
   useEffect(() => {
@@ -209,7 +216,7 @@ export default function RichTextLayer({
         fontSize: defaultFontSize || '15px',
       }}
       onClick={() => {
-        if (!isDrawMode && editor && !editor.isFocused) {
+        if (!readOnly && !isDrawMode && editor && !editor.isFocused) {
           editor.commands.focus();
         }
       }}

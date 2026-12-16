@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { X, HardDrive, Download, Info } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { X, Cloud, Download, Upload, Info } from 'lucide-react';
 import {
   FONT_FAMILIES,
   FONT_SIZES,
@@ -12,10 +12,16 @@ export default function SettingsModal({
   isOpen,
   settings,
   totalPages,
+  currentBundle,
+  isCloudConfigured,
+  isOwnerMode,
   onUpdateSettings,
+  onImportBackupBundle,
   onClose,
 }) {
   const [storageInfo, setStorageInfo] = useState(null);
+  const [importMsg, setImportMsg] = useState('');
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -26,7 +32,7 @@ export default function SettingsModal({
 
   const handleExportJson = async () => {
     try {
-      const bundle = await exportNotebookBundle();
+      const bundle = await exportNotebookBundle(currentBundle);
       const blob = new Blob([JSON.stringify(bundle, null, 2)], {
         type: 'application/json',
       });
@@ -38,6 +44,26 @@ export default function SettingsModal({
       URL.revokeObjectURL(url);
     } catch {
       // Ignore export errors gracefully
+    }
+  };
+
+  const handleImportFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportMsg('');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed?.notebook || !Array.isArray(parsed?.pages) || parsed.pages.length === 0) {
+        setImportMsg('Invalid PinkPages backup JSON file.');
+        return;
+      }
+      await onImportBackupBundle?.(parsed);
+      setImportMsg(`Imported and verified ${parsed.pages.length} pages to cloud!`);
+    } catch (err) {
+      setImportMsg(err?.message || 'Failed to import JSON backup.');
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -70,6 +96,7 @@ export default function SettingsModal({
                 <span>Default Font</span>
                 <select
                   className="pp-select"
+                  disabled={!isOwnerMode}
                   value={settings.defaultFontFamily}
                   onChange={(e) => onUpdateSettings({ defaultFontFamily: e.target.value })}
                 >
@@ -85,6 +112,7 @@ export default function SettingsModal({
                 <span>Default Font Size</span>
                 <select
                   className="pp-select"
+                  disabled={!isOwnerMode}
                   value={settings.defaultFontSize}
                   onChange={(e) => onUpdateSettings({ defaultFontSize: e.target.value })}
                 >
@@ -100,6 +128,7 @@ export default function SettingsModal({
                 <span>New Page Paper Style</span>
                 <select
                   className="pp-select"
+                  disabled={!isOwnerMode}
                   value={settings.defaultPageStyle?.paperStyle || 'ruled'}
                   onChange={(e) =>
                     onUpdateSettings({
@@ -142,24 +171,60 @@ export default function SettingsModal({
 
           <div className="pp-settings-group pp-storage-notice">
             <div className="pp-storage-title">
-              <HardDrive size={16} />
-              <span>Local IndexedDB Storage</span>
+              <Cloud size={16} />
+              <span>
+                {isCloudConfigured
+                  ? 'Shared Cloud Database (Supabase) + Local Cache'
+                  : 'Local IndexedDB Storage'}
+              </span>
             </div>
             <p className="pp-storage-text">
-              Your notes, drawings, formatting, and table of contents are automatically saved in your browser&apos;s{' '}
-              <strong>IndexedDB</strong> ({totalPages} / {MAX_PAGES} pages
-              {storageInfo ? ` · ~${formatBytes(storageInfo.usageBytes)} used` : ''}).
+              {isCloudConfigured
+                ? 'Your shared PinkPages notebook is stored in Supabase PostgreSQL and synced across devices with a local IndexedDB offline cache'
+                : 'Your notes are stored locally in IndexedDB because Supabase environment variables are not configured yet'}{' '}
+              ({totalPages} / {MAX_PAGES} pages
+              {storageInfo ? ` · ~${formatBytes(storageInfo.usageBytes)} local cache` : ''}).
             </p>
             <div className="pp-storage-warning">
               <Info size={14} />
               <span>
-                Local browser storage is device- and browser-specific and can be lost if browser site data is cleared.
+                {isCloudConfigured
+                  ? 'Public visitors have read-only access. Only Owner Mode (verified by your server-side PIN) can write changes to the cloud.'
+                  : 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable shared cloud storage across devices.'}
               </span>
             </div>
-            <button type="button" className="pp-secondary-btn" onClick={handleExportJson}>
-              <Download size={14} />
-              <span>Download JSON Backup</span>
-            </button>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                className="pp-secondary-btn"
+                style={{ flex: 1 }}
+                onClick={handleExportJson}
+              >
+                <Download size={14} />
+                <span>Download JSON Backup</span>
+              </button>
+              {isOwnerMode && onImportBackupBundle && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    style={{ display: 'none' }}
+                    onChange={handleImportFile}
+                  />
+                  <button
+                    type="button"
+                    className="pp-secondary-btn"
+                    style={{ flex: 1 }}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <Upload size={14} />
+                    <span>Restore Backup to Cloud</span>
+                  </button>
+                </>
+              )}
+            </div>
+            {importMsg && <div className="pp-pin-desc">{importMsg}</div>}
           </div>
         </div>
       </div>

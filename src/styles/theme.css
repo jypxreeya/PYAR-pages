@@ -104,6 +104,178 @@ textarea {
   text-align: center;
 }
 
+.pp-info-banner {
+  background: #FFF0F6;
+  color: #6B3C55;
+  border-bottom: 1px solid var(--pp-border);
+  padding: 7px 16px;
+  font-size: 12.5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pp-conflict-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pp-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pp-banner-btn {
+  border: none;
+  background: var(--pp-accent);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pp-banner-btn.is-ghost {
+  background: var(--pp-paper);
+  color: var(--pp-accent-deep);
+  border: 1px solid var(--pp-soft-rose);
+}
+
+.pp-fatal-card {
+  max-width: 440px;
+  text-align: center;
+}
+
+.pp-fatal-card h3 {
+  margin: 0;
+  color: #4A2E3E;
+}
+
+.pp-fatal-msg {
+  margin: 0;
+  font-size: 13px;
+  color: var(--pp-text-muted);
+  line-height: 1.5;
+}
+
+.pp-fatal-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.pp-save-badge.is-readonly {
+  background: #FFF2F7;
+  color: #7D5B6D;
+  border-color: var(--pp-border);
+}
+
+.pp-retry-badge-btn {
+  cursor: pointer;
+}
+
+.pp-owner-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--pp-border);
+  transition: all 0.15s ease;
+}
+
+.pp-owner-btn.is-locked {
+  background: var(--pp-paper);
+  color: var(--pp-accent-deep);
+}
+
+.pp-owner-btn.is-locked:hover {
+  background: #FFF0F6;
+  border-color: var(--pp-accent);
+}
+
+.pp-owner-btn.is-unlocked {
+  background: #FCE5EF;
+  color: var(--pp-accent-deep);
+  border-color: var(--pp-soft-rose);
+}
+
+.pp-pin-modal {
+  width: 400px;
+}
+
+.pp-pin-header-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #4A2E3E;
+}
+
+.pp-pin-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--pp-text-muted);
+}
+
+.pp-pin-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pp-pin-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--pp-accent);
+}
+
+.pp-pin-input {
+  width: 100%;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-sm);
+  padding: 8px 12px 8px 34px;
+  font-size: 13.5px;
+  outline: none;
+  background: var(--pp-paper);
+}
+
+.pp-pin-input:focus {
+  border-color: var(--pp-accent);
+  box-shadow: 0 0 0 3px rgba(248, 200, 220, 0.45);
+}
+
+.pp-pin-error {
+  font-size: 12px;
+  color: #B02D56;
+  background: #FFEAF0;
+  border: 1px solid #F3B3C7;
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.pp-pin-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.pp-pin-submit {
+  flex: 1;
+  justify-content: center;
+  border-radius: var(--pp-radius-sm);
+}
+
 @keyframes ppSpin {
   to {
     transform: rotate(360deg);

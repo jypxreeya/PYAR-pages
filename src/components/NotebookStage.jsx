@@ -21,6 +21,7 @@ export default function NotebookStage({
   notebookSettings,
   tocItems,
   mode,
+  readOnly = false,
   searchMatchTerm,
   // Editor & drawing callbacks
   onEditorReady,
@@ -106,6 +107,7 @@ export default function NotebookStage({
               <TableOfContentsPage
                 items={tocItems}
                 totalPages={totalPages}
+                readOnly={readOnly}
                 onChangeItems={onTocChange}
                 onNavigateToPage={(target) => onNavigateToPage(target)}
               />
@@ -116,7 +118,8 @@ export default function NotebookStage({
                 initialHtml={page.contentHtml}
                 defaultFontFamily={notebookSettings?.defaultFontFamily}
                 defaultFontSize={notebookSettings?.defaultFontSize}
-                isDrawMode={mode === 'draw'}
+                isDrawMode={mode === 'draw' && !readOnly}
+                readOnly={readOnly}
                 searchMatchTerm={searchMatchTerm}
                 onEditorReady={onEditorReady}
                 onContentChange={onPageContentChange}
@@ -128,7 +131,7 @@ export default function NotebookStage({
               ref={drawingLayerRef}
               pageId={page.id}
               initialDrawingJson={page.drawingJson}
-              isDrawMode={mode === 'draw'}
+              isDrawMode={mode === 'draw' && !readOnly}
               activeTool={drawTool}
               strokeColor={drawStrokeColor}
               fillColor={drawFillColor}
@@ -188,51 +191,53 @@ export default function NotebookStage({
           </button>
         </div>
 
-        <div className="pp-page-quick-actions">
-          <button
-            type="button"
-            className="pp-quick-btn"
-            disabled={totalPages >= MAX_PAGES}
-            onClick={onAddPageAfter}
-            title="Add new page after current (max 250)"
-          >
-            <FilePlus2 size={14} />
-            <span>Add Page</span>
-          </button>
-          {!isToc && (
-            <>
-              <button
-                type="button"
-                className="pp-quick-btn"
-                disabled={totalPages >= MAX_PAGES}
-                onClick={onDuplicateCurrentPage}
-                title="Duplicate this page"
-              >
-                <Copy size={14} />
-                <span>Duplicate</span>
-              </button>
-              <button
-                type="button"
-                className="pp-quick-btn is-danger"
-                disabled={totalPages <= 2}
-                onClick={onDeleteCurrentPage}
-                title="Delete this page"
-              >
-                <Trash2 size={14} />
-                <span>Delete</span>
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            className="pp-quick-btn"
-            onClick={onOpenPageStyle}
-            title="Customize page paper style"
-          >
-            <SlidersHorizontal size={14} />
-            <span>Paper</span>
-          </button>
-        </div>
+        {!readOnly && (
+          <div className="pp-page-quick-actions">
+            <button
+              type="button"
+              className="pp-quick-btn"
+              disabled={totalPages >= MAX_PAGES}
+              onClick={onAddPageAfter}
+              title="Add new page after current (max 250)"
+            >
+              <FilePlus2 size={14} />
+              <span>Add Page</span>
+            </button>
+            {!isToc && (
+              <>
+                <button
+                  type="button"
+                  className="pp-quick-btn"
+                  disabled={totalPages >= MAX_PAGES}
+                  onClick={onDuplicateCurrentPage}
+                  title="Duplicate this page"
+                >
+                  <Copy size={14} />
+                  <span>Duplicate</span>
+                </button>
+                <button
+                  type="button"
+                  className="pp-quick-btn is-danger"
+                  disabled={totalPages <= 2}
+                  onClick={onDeleteCurrentPage}
+                  title="Delete this page"
+                >
+                  <Trash2 size={14} />
+                  <span>Delete</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="pp-quick-btn"
+              onClick={onOpenPageStyle}
+              title="Customize page paper style"
+            >
+              <SlidersHorizontal size={14} />
+              <span>Paper</span>
+            </button>
+          </div>
+        )}
       </div>
     </main>
   );

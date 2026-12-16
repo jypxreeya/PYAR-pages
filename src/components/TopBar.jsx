@@ -13,6 +13,10 @@ import {
   Hash,
   ListTree,
   Layers,
+  Lock,
+  Unlock,
+  WifiOff,
+  RefreshCw,
 } from 'lucide-react';
 import { searchNotebook } from '../utils/searchUtils';
 
@@ -25,6 +29,10 @@ export default function TopBar({
   totalPages,
   saveStatus,
   saveError,
+  isOwnerMode,
+  isCloudConfigured,
+  onOpenUnlockModal,
+  onLockOwnerMode,
   onManualSave,
   onNavigateToPage,
   onOpenNavigator,
@@ -81,11 +89,30 @@ export default function TopBar({
   };
 
   const renderSaveBadge = () => {
+    if (!isOwnerMode && isCloudConfigured) {
+      return (
+        <span className="pp-save-badge is-readonly" title="Public read-only view">
+          <Lock size={12} />
+          <span>Read-Only</span>
+        </span>
+      );
+    }
     if (saveStatus === 'saving') {
       return (
-        <span className="pp-save-badge is-saving" title="Saving changes to IndexedDB">
+        <span className="pp-save-badge is-saving" title="Saving changes to cloud database">
           <Loader2 size={13} className="pp-spin" />
           <span>Saving...</span>
+        </span>
+      );
+    }
+    if (saveStatus === 'offline') {
+      return (
+        <span
+          className="pp-save-badge is-unsaved"
+          title="Offline: changes are safely queued locally and will sync when reconnected"
+        >
+          <WifiOff size={13} />
+          <span>Offline · Queued</span>
         </span>
       );
     }
@@ -99,17 +126,23 @@ export default function TopBar({
     }
     if (saveStatus === 'error') {
       return (
-        <span
-          className="pp-save-badge is-error"
-          title={saveError || 'Failed to save to local storage'}
+        <button
+          type="button"
+          className="pp-save-badge is-error pp-retry-badge-btn"
+          onClick={onManualSave}
+          title={`${saveError || 'Failed to save to cloud'}. Click to retry.`}
         >
           <AlertTriangle size={13} />
           <span>Save failed</span>
-        </span>
+          <RefreshCw size={11} />
+        </button>
       );
     }
     return (
-      <span className="pp-save-badge is-saved" title="All changes saved locally in IndexedDB">
+      <span
+        className="pp-save-badge is-saved"
+        title={isCloudConfigured ? 'Confirmed saved in Supabase cloud' : 'Saved locally in IndexedDB'}
+      >
         <CheckCircle2 size={13} />
         <span>Saved</span>
       </span>
@@ -135,7 +168,7 @@ export default function TopBar({
 
         <span className="pp-topbar-divider" />
 
-        {isEditingTitle ? (
+        {isEditingTitle && isOwnerMode ? (
           <input
             type="text"
             className="pp-title-input"
@@ -156,8 +189,8 @@ export default function TopBar({
           <button
             type="button"
             className="pp-title-btn"
-            onClick={() => setIsEditingTitle(true)}
-            title="Click to rename notebook"
+            onClick={() => isOwnerMode && setIsEditingTitle(true)}
+            title={isOwnerMode ? 'Click to rename notebook' : notebookTitle}
           >
             {notebookTitle}
           </button>
@@ -250,15 +283,40 @@ export default function TopBar({
 
         {renderSaveBadge()}
 
-        <button
-          type="button"
-          className="pp-save-btn"
-          onClick={onManualSave}
-          title="Save now (Ctrl+S)"
-        >
-          <Save size={14} />
-          <span>Save</span>
-        </button>
+        {isCloudConfigured &&
+          (isOwnerMode ? (
+            <button
+              type="button"
+              className="pp-owner-btn is-unlocked"
+              onClick={onLockOwnerMode}
+              title="Owner Mode unlocked — click to lock to Read-Only"
+            >
+              <Unlock size={13} />
+              <span>Owner</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pp-owner-btn is-locked"
+              onClick={onOpenUnlockModal}
+              title="Unlock Owner Mode with PIN to edit and save"
+            >
+              <Lock size={13} />
+              <span>Unlock Edit</span>
+            </button>
+          ))}
+
+        {isOwnerMode && (
+          <button
+            type="button"
+            className="pp-save-btn"
+            onClick={onManualSave}
+            title="Save now (Ctrl+S)"
+          >
+            <Save size={14} />
+            <span>Save</span>
+          </button>
+        )}
 
         <button
           type="button"

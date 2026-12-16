@@ -16,6 +16,7 @@ export default function PageNavigatorDrawer({
   isOpen,
   pages,
   currentPageIndex,
+  readOnly = false,
   onClose,
   onSelectPage,
   onAddPage,
@@ -58,16 +59,18 @@ export default function PageNavigatorDrawer({
             </p>
           </div>
           <div className="pp-drawer-header-actions">
-            <button
-              type="button"
-              className="pp-primary-btn"
-              disabled={!canAdd}
-              onClick={() => onAddPage(currentPageIndex)}
-              title={canAdd ? 'Add page after current' : `Maximum ${MAX_PAGES} pages reached`}
-            >
-              <Plus size={14} />
-              <span>New Page</span>
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="pp-primary-btn"
+                disabled={!canAdd}
+                onClick={() => onAddPage(currentPageIndex)}
+                title={canAdd ? 'Add page after current' : `Maximum ${MAX_PAGES} pages reached`}
+              >
+                <Plus size={14} />
+                <span>New Page</span>
+              </button>
+            )}
             <button
               type="button"
               className="pp-icon-btn"
@@ -93,10 +96,10 @@ export default function PageNavigatorDrawer({
               <div
                 key={page.id}
                 className={`pp-nav-card ${isActive ? 'is-active' : ''}`}
-                draggable={!isToc}
-                onDragStart={() => setDragIndex(index)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => handleDrop(index)}
+                draggable={!isToc && !readOnly}
+                onDragStart={() => !readOnly && setDragIndex(index)}
+                onDragOver={(e) => !readOnly && e.preventDefault()}
+                onDrop={() => !readOnly && handleDrop(index)}
                 onClick={() => {
                   onSelectPage(pageNum);
                   onClose();
@@ -127,7 +130,7 @@ export default function PageNavigatorDrawer({
                   className="pp-nav-actions"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {!isToc && (
+                  {!isToc && !readOnly && (
                     <>
                       <span className="pp-drag-grip" title="Drag to reorder">
                         <GripVertical size={13} />

@@ -1,11 +1,14 @@
 import { createStarterNotebookData } from '../constants/notebookDefaults';
 
 const DB_NAME = 'PinkPagesDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_NOTEBOOKS = 'notebooks';
 const STORE_PAGES = 'pages';
 const STORE_TOC = 'toc';
+const STORE_SYNC_META = 'sync_meta';
 const DEFAULT_ID = 'default';
+const PENDING_QUEUE_KEY = 'pending_cloud_queue';
+const MIGRATION_META_KEY = 'cloud_migration_meta';
 
 let dbPromise = null;
 
@@ -30,6 +33,9 @@ function openDb() {
       }
       if (!db.objectStoreNames.contains(STORE_TOC)) {
         db.createObjectStore(STORE_TOC, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(STORE_SYNC_META)) {
+        db.createObjectStore(STORE_SYNC_META, { keyPath: 'key' });
       }
     };
 
@@ -66,43 +72,49 @@ function transactionDone(tx) {
   });
 }
 
+/**
+ * Reads existing IndexedDB notebook data WITHOUT initializing or overwriting anything.
+ * Returns null if no local notebook exists yet.
+ */
+export async function readExistingLocalNotebook() {
+  try {
+    const db = await openDb();
+    const tx = db.transaction([STORE_NOTEBOOKS, STORE_PAGES, STORE_TOC], 'readonly');
+    const [notebook, allPages, toc] = await Promise.all([
+      requestToPromise(tx.objectStore(STORE_NOTEBOOKS).get(DEFAULT_ID)),
+      requestToPromise(tx.objectStore(STORE_PAGES).getAll()),
+      requestToPromise(tx.objectStore(STORE_TOC).get(DEFAULT_ID)),
+    ]);
+    await transactionDone(tx);
+
+    if (!notebook || !Array.isArray(notebook.pageOrder) || notebook.pageOrder.length === 0) {
+      return null;
+    }
+
+    const pageMap = new Map(allPages.map((p) => [p.id, p]));
+    const orderedPages = notebook.pageOrder.map((id) => pageMap.get(id)).filter(Boolean);
+    if (orderedPages.length === 0) {
+      return null;
+    }
+
+    return {
+      notebook,
+      pages: orderedPages,
+      toc: toc || { id: DEFAULT_ID, items: [], updatedAt: Date.now() },
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function loadNotebookState() {
-  const db = await openDb();
-  const tx = db.transaction([STORE_NOTEBOOKS, STORE_PAGES, STORE_TOC], 'readonly');
-  const notebookStore = tx.objectStore(STORE_NOTEBOOKS);
-  const pageStore = tx.objectStore(STORE_PAGES);
-  const tocStore = tx.objectStore(STORE_TOC);
-
-  const [notebook, allPages, toc] = await Promise.all([
-    requestToPromise(notebookStore.get(DEFAULT_ID)),
-    requestToPromise(pageStore.getAll()),
-    requestToPromise(tocStore.get(DEFAULT_ID)),
-  ]);
-
-  await transactionDone(tx);
-
-  if (!notebook || !Array.isArray(notebook.pageOrder) || notebook.pageOrder.length === 0) {
-    const starter = createStarterNotebookData();
-    await saveFullBundle(starter.notebook, starter.pages, starter.toc);
-    return starter;
+  const existing = await readExistingLocalNotebook();
+  if (existing) {
+    return existing;
   }
-
-  const pageMap = new Map(allPages.map((p) => [p.id, p]));
-  const orderedPages = notebook.pageOrder
-    .map((id) => pageMap.get(id))
-    .filter(Boolean);
-
-  if (orderedPages.length === 0) {
-    const starter = createStarterNotebookData();
-    await saveFullBundle(starter.notebook, starter.pages, starter.toc);
-    return starter;
-  }
-
-  return {
-    notebook,
-    pages: orderedPages,
-    toc: toc || { id: DEFAULT_ID, items: [], updatedAt: Date.now() },
-  };
+  const starter = createStarterNotebookData();
+  await saveFullBundle(starter.notebook, starter.pages, starter.toc);
+  return starter;
 }
 
 export async function saveFullBundle(notebook, pages, toc) {
@@ -163,8 +175,58 @@ export async function saveNotebookChanges({ notebook, updatedPages = [], deleted
   await transactionDone(tx);
 }
 
-export async function exportNotebookBundle() {
-  const state = await loadNotebookState();
+export async function savePendingCloudQueue(queuePayload) {
+  const db = await openDb();
+  const tx = db.transaction([STORE_SYNC_META], 'readwrite');
+  if (!queuePayload) {
+    tx.objectStore(STORE_SYNC_META).delete(PENDING_QUEUE_KEY);
+  } else {
+    tx.objectStore(STORE_SYNC_META).put({
+      key: PENDING_QUEUE_KEY,
+      value: queuePayload,
+      updatedAt: Date.now(),
+    });
+  }
+  await transactionDone(tx);
+}
+
+export async function loadPendingCloudQueue() {
+  try {
+    const db = await openDb();
+    const tx = db.transaction([STORE_SYNC_META], 'readonly');
+    const row = await requestToPromise(tx.objectStore(STORE_SYNC_META).get(PENDING_QUEUE_KEY));
+    await transactionDone(tx);
+    return row?.value || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getCloudMigrationMeta() {
+  try {
+    const db = await openDb();
+    const tx = db.transaction([STORE_SYNC_META], 'readonly');
+    const row = await requestToPromise(tx.objectStore(STORE_SYNC_META).get(MIGRATION_META_KEY));
+    await transactionDone(tx);
+    return row?.value || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function setCloudMigrationMeta(meta) {
+  const db = await openDb();
+  const tx = db.transaction([STORE_SYNC_META], 'readwrite');
+  tx.objectStore(STORE_SYNC_META).put({
+    key: MIGRATION_META_KEY,
+    value: meta,
+    updatedAt: Date.now(),
+  });
+  await transactionDone(tx);
+}
+
+export async function exportNotebookBundle(inMemoryState = null) {
+  const state = inMemoryState || (await readExistingLocalNotebook()) || createStarterNotebookData();
   return {
     app: 'PinkPages',
     schemaVersion: 1,

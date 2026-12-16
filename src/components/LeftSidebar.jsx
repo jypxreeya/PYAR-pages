@@ -51,6 +51,8 @@ export default function LeftSidebar({
   mode,
   onModeChange,
   isTocPage,
+  readOnly = false,
+  onOpenUnlockModal,
   // Drawing state
   drawTool,
   onDrawToolChange,
@@ -243,7 +245,26 @@ export default function LeftSidebar({
       </div>
 
       <div className="pp-sidebar-scroll">
-        {mode === 'text' ? (
+        {readOnly ? (
+          <div className="pp-toc-sidebar-hint">
+            <p>
+              <strong>Public Read-Only Mode</strong>
+            </p>
+            <p>
+              You are viewing the shared PinkPages study notebook. Browse pages, flip sheets, jump via the Table of Contents, or search any topic.
+            </p>
+            {onOpenUnlockModal && (
+              <button
+                type="button"
+                className="pp-primary-btn"
+                style={{ width: '100%', justifyContent: 'center', marginTop: 6 }}
+                onClick={onOpenUnlockModal}
+              >
+                <span>Unlock Owner Editing</span>
+              </button>
+            )}
+          </div>
+        ) : mode === 'text' ? (
           isTocPage ? (
             <div className="pp-toc-sidebar-hint">
               <p>
@@ -948,16 +969,18 @@ export default function LeftSidebar({
       </div>
 
       {/* Page Style Button */}
-      <div className="pp-sidebar-footer">
-        <button
-          type="button"
-          className={`pp-page-style-btn ${isPageStyleOpen ? 'is-active' : ''}`}
-          onClick={onTogglePageStyle}
-        >
-          <SlidersHorizontal size={15} />
-          <span>Page Style</span>
-        </button>
-      </div>
+      {!readOnly && (
+        <div className="pp-sidebar-footer">
+          <button
+            type="button"
+            className={`pp-page-style-btn ${isPageStyleOpen ? 'is-active' : ''}`}
+            onClick={onTogglePageStyle}
+          >
+            <SlidersHorizontal size={15} />
+            <span>Page Style</span>
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

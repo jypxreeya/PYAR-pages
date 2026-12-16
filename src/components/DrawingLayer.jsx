@@ -94,6 +94,7 @@ const DrawingLayer = forwardRef(function DrawingLayer(
   const historyIdxRef = useRef(-1);
   const isRestoringRef = useRef(false);
   const isLoadingPageRef = useRef(false);
+  const loadedPageIdRef = useRef(null);
 
   const notifyHistory = () => {
     const canvas = fabricRef.current;
@@ -475,10 +476,22 @@ const DrawingLayer = forwardRef(function DrawingLayer(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load drawing JSON whenever pageId changes
+  // Load drawing JSON whenever pageId or remote drawingJson changes
   useEffect(() => {
     const canvas = fabricRef.current;
     if (!canvas) return;
+
+    const incomingSerialized = initialDrawingJson ? JSON.stringify(initialDrawingJson) : '';
+    const currentSerialized =
+      historyIdxRef.current >= 0 ? historyRef.current[historyIdxRef.current] : '';
+    if (
+      pageId === loadedPageIdRef.current &&
+      incomingSerialized &&
+      incomingSerialized === currentSerialized
+    ) {
+      return;
+    }
+    loadedPageIdRef.current = pageId;
 
     let cancelled = false;
     const loadPageDrawing = async () => {
@@ -512,7 +525,7 @@ const DrawingLayer = forwardRef(function DrawingLayer(
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageId]);
+  }, [pageId, initialDrawingJson]);
 
   // Configure brush & selection mode when tool/style props change
   useEffect(() => {
