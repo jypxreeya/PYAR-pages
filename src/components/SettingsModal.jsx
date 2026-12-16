@@ -6,7 +6,12 @@ import {
   MAX_PAGES,
   PAPER_STYLES,
 } from '../constants/notebookDefaults';
-import { exportNotebookBundle, getStorageEstimate } from '../storage/notebookDb';
+import {
+  exportNotebookBundle,
+  getCloudMigrationMeta,
+  getStorageEstimate,
+  readExistingLocalNotebook,
+} from '../storage/notebookDb';
 
 export default function SettingsModal({
   isOpen,
@@ -16,16 +21,25 @@ export default function SettingsModal({
   isCloudConfigured,
   isOwnerMode,
   onUpdateSettings,
+  onMigrateLocalToCloud,
   onImportBackupBundle,
+  onOpenUnlockModal,
   onClose,
 }) {
   const [storageInfo, setStorageInfo] = useState(null);
+  const [localInspection, setLocalInspection] = useState(null);
+  const [migrationMeta, setMigrationMeta] = useState(null);
+  const [migrating, setMigrating] = useState(false);
+  const [migrationStatusMsg, setMigrationStatusMsg] = useState('');
   const [importMsg, setImportMsg] = useState('');
   const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    setMigrationStatusMsg('');
     getStorageEstimate().then(setStorageInfo);
+    readExistingLocalNotebook().then(setLocalInspection);
+    getCloudMigrationMeta().then(setMigrationMeta);
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -64,6 +78,24 @@ export default function SettingsModal({
       setImportMsg(err?.message || 'Failed to import JSON backup.');
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleMigrateLocal = async () => {
+    if (!localInspection || migrating) return;
+    setMigrating(true);
+    setMigrationStatusMsg('');
+    try {
+      await onMigrateLocalToCloud?.(localInspection);
+      const updatedMeta = await getCloudMigrationMeta();
+      setMigrationMeta(updatedMeta);
+      setMigrationStatusMsg(
+        `Verified! Uploaded ${localInspection.pages.length} pages, formatting, drawings, and Table of Contents to Supabase.`
+      );
+    } catch (err) {
+      setMigrationStatusMsg(err?.message || 'Migration failed. Local IndexedDB data is untouched.');
+    } finally {
+      setMigrating(false);
     }
   };
 
@@ -193,6 +225,62 @@ export default function SettingsModal({
                   : 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable shared cloud storage across devices.'}
               </span>
             </div>
+            {isCloudConfigured && (
+              <div className="pp-migration-box">
+                <div className="pp-migration-row">
+                  <span>Local IndexedDB:</span>
+                  <strong>
+                    {localInspection
+                      ? `${localInspection.pages.length} pages ("${localInspection.notebook.title}")`
+                      : 'No local notebook found in this browser'}
+                  </strong>
+                </div>
+                <div className="pp-migration-row">
+                  <span>Migration Status:</span>
+                  <strong>
+                    {migrationMeta?.migrated
+                      ? `Verified (${migrationMeta.pageCount || totalPages} pages)`
+                      : 'Not yet migrated from this browser'}
+                  </strong>
+                </div>
+                {localInspection && (
+                  isOwnerMode ? (
+                    <button
+                      type="button"
+                      className="pp-primary-btn"
+                      style={{ width: '100%', justifyContent: 'center', marginTop: 6 }}
+                      disabled={migrating}
+                      onClick={handleMigrateLocal}
+                    >
+                      <Upload size={14} />
+                      <span>
+                        {migrating
+                          ? 'Migrating & Verifying…'
+                          : 'Migrate Existing Notebook to Cloud'}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="pp-primary-btn"
+                      style={{ width: '100%', justifyContent: 'center', marginTop: 6 }}
+                      onClick={() => {
+                        onClose();
+                        onOpenUnlockModal?.();
+                      }}
+                    >
+                      <span>Unlock Owner Mode to Migrate Local Notes</span>
+                    </button>
+                  )
+                )}
+                {migrationStatusMsg && (
+                  <div className="pp-pin-desc" style={{ marginTop: 6 }}>
+                    {migrationStatusMsg}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <button
                 type="button"

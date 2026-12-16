@@ -276,6 +276,29 @@ textarea {
   border-radius: var(--pp-radius-sm);
 }
 
+.pp-migration-box {
+  background: var(--pp-paper);
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pp-migration-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--pp-text-muted);
+}
+
+.pp-migration-row strong {
+  color: var(--pp-text);
+  text-align: right;
+}
+
 @keyframes ppSpin {
   to {
     transform: rotate(360deg);

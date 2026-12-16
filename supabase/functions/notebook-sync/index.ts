@@ -242,19 +242,24 @@ Deno.serve(async (req) => {
       return jsonResponse({ ok: false, error: tocErr.message }, 500);
     }
 
-    // Verify uploaded content matches original page count & IDs
-    const { data: verifiedPages, error: verifyErr } = await admin
-      .from('pages')
-      .select('id')
-      .eq('notebook_id', NOTEBOOK_ID);
+    // Verify uploaded notebook, TOC, and every page ID exist in Supabase
+    const [{ data: verifiedNb, error: vNbErr }, { data: verifiedPages, error: verifyErr }, { data: verifiedToc, error: vTocErr }] =
+      await Promise.all([
+        admin.from('notebooks').select('id, page_order').eq('id', NOTEBOOK_ID).maybeSingle(),
+        admin.from('pages').select('id').eq('notebook_id', NOTEBOOK_ID),
+        admin.from('toc').select('id').eq('id', NOTEBOOK_ID).maybeSingle(),
+      ]);
 
-    if (verifyErr) {
-      return jsonResponse({ ok: false, error: verifyErr.message }, 500);
+    if (vNbErr || verifyErr || vTocErr) {
+      return jsonResponse(
+        { ok: false, error: vNbErr?.message || verifyErr?.message || vTocErr?.message },
+        500
+      );
     }
 
     const uploadedIds = new Set((verifiedPages || []).map((p) => p.id));
     const allMatched = pages.every((p) => uploadedIds.has(String(p.id)));
-    if (!allMatched || uploadedIds.size !== pages.length) {
+    if (!verifiedNb || !verifiedToc || !allMatched || uploadedIds.size !== pages.length) {
       return jsonResponse(
         {
           ok: false,

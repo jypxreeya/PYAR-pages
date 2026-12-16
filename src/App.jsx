@@ -1165,7 +1165,15 @@ export default function App() {
         isCloudConfigured={cloudConfigured}
         isOwnerMode={isOwnerMode}
         onUpdateSettings={handleUpdateSettings}
+        onMigrateLocalToCloud={async (localBundle) => {
+          await runCloudMigration(localBundle, ownerToken, true);
+          setNotebook(localBundle.notebook);
+          setPages(localBundle.pages);
+          setToc(localBundle.toc || { id: 'default', items: [] });
+          setCurrentPageIndex(localBundle.pages.length > 1 ? 1 : 0);
+        }}
         onImportBackupBundle={handleImportBackupBundle}
+        onOpenUnlockModal={() => setIsPinModalOpen(true)}
         onClose={() => setIsSettingsOpen(false)}
       />
 
