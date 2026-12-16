@@ -35,6 +35,8 @@ import {
   Type,
   Underline,
   Undo2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import {
   CODE_LANGUAGES,
@@ -80,6 +82,7 @@ export default function LeftSidebar({
   const [linkUrl, setLinkUrl] = useState('https://');
   const [stickyFont, setStickyFont] = useState('');
   const [stickySize, setStickySize] = useState('');
+  const [isMobileToolsOpen, setIsMobileToolsOpen] = useState(false);
   const ignoreNextSelSyncRef = React.useRef(false);
 
   // Re-render toolbar active states when TipTap selection or formatting changes
@@ -219,7 +222,57 @@ export default function LeftSidebar({
   };
 
   return (
-    <aside className="pp-left-sidebar" aria-label="Stationery Toolbar">
+    <aside
+      className={`pp-left-sidebar ${isMobileToolsOpen ? 'is-mobile-open' : ''}`}
+      aria-label="Stationery Toolbar"
+    >
+      {/* Mobile Compact Header Row (hidden on >=768px) */}
+      <div className="pp-mobile-toolbar-bar">
+        <button
+          type="button"
+          className={`pp-mobile-tools-toggle ${isMobileToolsOpen ? 'is-active' : ''}`}
+          onClick={() => setIsMobileToolsOpen((v) => !v)}
+          aria-expanded={isMobileToolsOpen}
+        >
+          <SlidersHorizontal size={14} />
+          <span>{readOnly ? 'View Info' : mode === 'draw' ? 'Draw Tools' : 'Format Tools'}</span>
+          {isMobileToolsOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
+
+        {!readOnly && (
+          <div className="pp-mobile-quick-mode">
+            <button
+              type="button"
+              className={`pp-mode-btn ${mode === 'text' ? 'is-active' : ''}`}
+              onClick={() => onModeChange('text')}
+            >
+              <Type size={14} />
+              <span>Write</span>
+            </button>
+            <button
+              type="button"
+              className={`pp-mode-btn ${mode === 'draw' ? 'is-active' : ''}`}
+              onClick={() => {
+                onModeChange('draw');
+                setIsMobileToolsOpen(true);
+              }}
+            >
+              <PenTool size={14} />
+              <span>Draw</span>
+            </button>
+            <button
+              type="button"
+              className={`pp-mobile-style-icon ${isPageStyleOpen ? 'is-active' : ''}`}
+              onClick={onTogglePageStyle}
+              title="Page Style"
+              aria-label="Page Style"
+            >
+              <Palette size={15} />
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Mode Switcher */}
       <div className="pp-mode-switch" role="tablist" aria-label="Workspace mode">
         <button

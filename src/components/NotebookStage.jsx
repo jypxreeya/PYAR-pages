@@ -100,7 +100,8 @@ export default function NotebookStage({
           <div
             className="pp-sheet-body"
             style={{
-              padding: `${marginCfg.paddingY}px ${marginCfg.paddingX}px`,
+              '--pp-pad-y': `${marginCfg.paddingY}px`,
+              '--pp-pad-x': `${marginCfg.paddingX}px`,
             }}
           >
             {isToc ? (

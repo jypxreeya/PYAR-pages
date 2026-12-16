@@ -455,11 +455,11 @@ const DrawingLayer = forwardRef(function DrawingLayer(
     canvas.on('selection:updated', handleSelectionChange);
     canvas.on('selection:cleared', handleSelectionChange);
 
-    // ResizeObserver keeps Fabric canvas matched to growing page height
+    // ResizeObserver keeps Fabric canvas matched to growing/resizing page dimensions
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const w = Math.max(300, Math.floor(entry.contentRect.width));
-        const h = Math.max(500, Math.floor(entry.contentRect.height));
+        const w = Math.max(220, Math.floor(entry.contentRect.width));
+        const h = Math.max(360, Math.floor(entry.contentRect.height));
         if (canvas.getWidth() !== w || canvas.getHeight() !== h) {
           canvas.setDimensions({ width: w, height: h });
           canvas.requestRenderAll();

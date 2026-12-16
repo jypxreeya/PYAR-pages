@@ -16,8 +16,8 @@ export default function PageFlipOverlay({ flipTransition, onComplete }) {
     const { direction, fromPage, toPage, fromNumber, toNumber, width, height } =
       flipTransition;
 
-    const pageW = Math.max(360, Math.min(820, Math.round(width || 720)));
-    const pageH = Math.max(480, Math.min(920, Math.round(height || 760)));
+    const pageW = Math.max(240, Math.min(820, Math.round(width || 340)));
+    const pageH = Math.max(340, Math.min(920, Math.round(height || 520)));
 
     host.innerHTML = '';
     const bookEl = document.createElement('div');
