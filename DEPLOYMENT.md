@@ -27,7 +27,9 @@ PinkPages uses **Supabase PostgreSQL** as its single shared cloud database, **Su
 
 ## 3. Deploy the `notebook-sync` Edge Function & Set Owner PIN
 
-Install or use the Supabase CLI (`npx supabase`):
+> **Important:** Supabase automatically injects `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` into every Edge Function. **Do not** create custom secrets starting with `SUPABASE_` — only set `OWNER_PIN`.
+
+`supabase/config.toml` already configures `verify_jwt = false` for `notebook-sync` (required when using `sb_publishable_...` keys and CORS preflight). Deploy using the Supabase CLI:
 
 ```bash
 npx supabase login

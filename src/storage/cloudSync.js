@@ -87,14 +87,13 @@ async function callSyncEdgeFunction(payload, ownerToken = '') {
       headers: {
         'Content-Type': 'application/json',
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         ...(ownerToken ? { 'x-owner-token': ownerToken } : {}),
       },
       body: JSON.stringify(payload),
     });
   } catch (networkErr) {
     const err = new Error(
-      networkErr?.message || 'Network error while connecting to PinkPages cloud.'
+      `Could not reach the notebook-sync Edge Function (${networkErr?.message || 'Failed to fetch'}). Confirm 'notebook-sync' is deployed in Supabase with JWT verification disabled (verify_jwt = false).`
     );
     err.code = 'NETWORK';
     throw err;
@@ -105,6 +104,14 @@ async function callSyncEdgeFunction(payload, ownerToken = '') {
     data = await res.json();
   } catch {
     data = null;
+  }
+
+  if (res.status === 404) {
+    const err = new Error(
+      "Edge Function 'notebook-sync' was not found (404). Please deploy supabase/functions/notebook-sync to your Supabase project."
+    );
+    err.code = 'NOT_FOUND';
+    throw err;
   }
 
   if (!res.ok || !data?.ok) {

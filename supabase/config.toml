@@ -1,0 +1,2 @@
+[functions.notebook-sync]
+verify_jwt = false

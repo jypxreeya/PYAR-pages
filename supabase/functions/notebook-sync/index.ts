@@ -4,6 +4,7 @@ const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-owner-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Max-Age': '86400',
 };
 
 const NOTEBOOK_ID = 'default';
@@ -89,14 +90,16 @@ async function verifyOwnerToken(token: string | null, secret: string): Promise<b
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: corsHeaders });
+    return new Response('ok', { status: 200, headers: corsHeaders });
   }
   if (req.method !== 'POST') {
     return jsonResponse({ ok: false, error: 'Method not allowed' }, 405);
   }
 
+  // Provided automatically by Supabase Edge Runtime (do not set as custom SUPABASE_* secrets)
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  // Only OWNER_PIN needs to be configured as a custom Edge Function secret
   const ownerPin = Deno.env.get('OWNER_PIN') ?? '';
 
   if (!supabaseUrl || !serviceRoleKey) {
